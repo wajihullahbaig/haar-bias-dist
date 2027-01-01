@@ -94,17 +94,37 @@ Why $\alpha_{\ell, h}$ works: it adds only $K \times n_h$ trainable floats (e.g.
 
 > *Updated in place as longer trainings and GPU/multi-dataset ablations complete.*
 
-### MNIST (CPU, 5 Epochs, 3-Way Split, `7×7 = 49` Iso-Token)
+### MNIST (CPU, 10 Epochs, 3-Way Split, `7×7 = 49` Iso-Token)
 
-| Experiment | Variant | Params | Val Acc | Val Loss | **Test Acc** | **Test Loss** | Train Time | Infer (CPU) |
+| Experiment | Variant | Alpha Init | Params | Best Val Acc | **Test Acc** | **Test Loss** | Train Time | Infer (CPU) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Baseline ViT** | `baseline` | `304,906` (`1.00×`) | `96.52%` | `0.1146` | **`96.86%`** | `0.0983` | `8m 11s` | `24.6 ms/batch` |
-| **Haar-Looped ViT** | `haar_looped` ($\alpha \equiv 0$) | `55,403` (**`5.50×` fewer**) | `95.77%` | `0.1404` | **`96.14%`** | `0.1292` | `9m 13s` | `31.9 ms/batch` |
-| **Haar-Bias ViT** | `haar_bias` (`+24` floats) | `55,427` (**`5.50×` fewer**) | `96.20%` | `0.1161` | **`96.83%`** | `0.1042` | `9m 11s` | `31.7 ms/batch` |
+| **Baseline ViT** | `baseline` | — | `304,906` (`1.00×`) | `97.53%` | **`97.95%`** | `0.0674` | `15m 39s` | `25.7 ms/batch` |
+| **Haar-Looped ViT** | `haar_looped` | $\alpha \equiv 0$ | `55,403` (**`5.50×` fewer**) | `97.22%` | **`97.14%`** | `0.0861` | `16m 33s` | `31.8 ms/batch` |
+| **Haar-Bias ViT** | `haar_bias` | `decay (1.0 → 0.1)` | `55,427` (**`5.50×` fewer**) | `97.30%` | **`97.18%`** | `0.0866` | `17m 37s` | `30.8 ms/batch` |
+| **Haar-Bias ViT** | `haar_bias` | **`const (0.5)`** | `55,427` (**`5.50×` fewer**) | **`97.35%`** | **`97.22%`** | `0.0882` | `17m 46s` | `31.1 ms/batch` |
+| **Haar-Bias ViT** | `haar_bias` | `const (0.0)` | `55,427` (**`5.50×` fewer**) | `96.97%` | **`97.09%`** | `0.0896` | `17m 41s` | `32.5 ms/batch` |
 
-- **Pure edge-bias lift:** Adding just **24 learnable floats** ($\alpha_{\ell, h}$) boosts held-out Test Acc by **`+0.69%`** (`96.14% → 96.83%`) and cuts Test Loss by **`−19.3%`** (`0.1292 → 0.1042`) with zero latency overhead.
-- **Parameter efficiency:** `Haar-Bias ViT` matches the 6-unique-layer `Baseline ViT` within **`0.03%`** on Test using **`5.5×` fewer parameters** (`55.4K` vs. `304.9K`).
-- **Coarse-to-fine gate trajectory:** Loop 1 mean $\alpha$ remained high (`~0.85`), while Loop 6 relaxed to `~0.08` (Head 2 dropped to `0.008`).
+*Earlier 5-epoch snapshot (`outputs/archive_5ep/`): `Baseline ViT` `96.86%`, `Haar-Looped ViT` `96.14%`, `Haar-Bias ViT (decay)` `96.83%` (`+0.69%` test acc & `−19.3%` test loss over `Haar-Looped`).*
+
+#### Alpha Gate Self-Organization (`early > late` Verified Across All Inits)
+
+Mean learned $\alpha_\ell$ across the 4 heads at **Epoch 10**:
+
+| Loop Step | `decay (1.0 → 0.1)` | `const = 0.5` | `const = 0.0` |
+| --- | :---: | :---: | :---: |
+| **Loop 1** | **`+0.764`** | **`+0.369`** | `+0.043` |
+| **Loop 2** | **`+0.637`** | **`+0.369`** | **`+0.160`** |
+| **Loop 3** | `+0.297` | `+0.346` | `+0.060` |
+| **Loop 4** | `+0.195` | `+0.332` | `−0.048` |
+| **Loop 5** | `+0.153` | `+0.267` | `−0.112` |
+| **Loop 6** | **`+0.083`** | **`+0.266`** | **`−0.151`** |
+
+- **Hypothesis confirmed independently of init:** Starting identically at `0.5` **or** `0.0`, gradient descent spontaneously pushed **early loops above late loops** — even inverting Loops 4–6 **negative** from `const = 0.0` so late loops bridge across edge/background boundaries while early loops stay positive to group matching-edge regions.
+- **Sample-efficiency vs. capacity:** Edge bias gives its largest boost early in training (5 epochs: `+0.69%` over `Haar-Looped`, matching `Baseline` within `0.03%`). By 10 epochs on MNIST, `Haar-Bias (const=0.5)` still leads all 55K-param models (`97.35%` Val / `97.22%` Test), while the `5.5×` larger `Baseline ViT` (`305K` params) pulls ahead to `97.95%`.
+
+| `decay (1.0 → 0.1)` | `const = 0.5` | `const = 0.0` |
+| :---: | :---: | :---: |
+| ![Alpha Decay](docs/alpha_decay.jpg) | ![Alpha Const 0.5](docs/alpha_const05.jpg) | ![Alpha Const 0.0](docs/alpha_const00.jpg) |
 
 ## Environment Setup
 
