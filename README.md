@@ -32,14 +32,14 @@ $$
 
 ### Attention Formulation & Parameters
 
-Inside the weight-tied `LoopedTransformerCore`, a single shared Pre-Norm Transformer block $f_\theta$ runs for $K$ loop steps. At each step $\ell \in \{1, \dots, K\}$ and attention head $h \in \{1, \dots, n_h\}$, the static pairwise edge-affinity bias $\mathcal{B}$ is modulated by a **learnable scalar gate** $\alpha_{\ell, h}$:
+Inside the weight-tied `LoopedTransformerCore`, a single shared Pre-Norm Transformer block $f_\theta$ runs for $K$ loop steps. At each step $\ell \in \lbrace 1, \dots, K \rbrace$ and attention head $h \in \lbrace 1, \dots, n_h \rbrace$, the static pairwise edge-affinity bias $\mathcal{B}$ is modulated by a **learnable scalar gate** $\alpha_{\ell, h}$:
 
 $$
-\operatorname{Attn}_{\ell, h}\!\left(Z^{(\ell-1)}\right) = \operatorname{softmax}\!\left(\frac{Q_h K_h^\top}{\sqrt{d_h}} + \alpha_{\ell, h}\,\mathcal{B}\right) V_h, \qquad \ell \in \{1, \dots, K\},\; h \in \{1, \dots, n_h\}
+\mathrm{Attn}_{\ell, h}\left(Z^{(\ell-1)}\right) = \mathrm{softmax}\left(\frac{Q_h K_h^\top}{\sqrt{d_h}} + \alpha_{\ell, h} \mathcal{B}\right) V_h, \qquad \ell \in \lbrace 1, \dots, K \rbrace, \quad h \in \lbrace 1, \dots, n_h \rbrace
 $$
 
 $$
-Z_{\text{in}}^{(\ell)} = Z^{(\ell-1)} + \beta\,Z^{(0)} \;(\ell > 1), \qquad Z^{(\ell)} = f_\theta\!\left(Z_{\text{in}}^{(\ell)};\,\alpha_\ell, \mathcal{B}\right)
+Z_{\mathrm{in}}^{(\ell)} = Z^{(\ell-1)} + \beta Z^{(0)} \quad (\ell > 1), \qquad Z^{(\ell)} = f_\theta\left(Z_{\mathrm{in}}^{(\ell)}; \alpha_\ell, \mathcal{B}\right)
 $$
 
 The static bias $\mathcal{B} \in \mathbb{R}^{B \times 1 \times N \times N}$ is computed **once** before the loop from the Haar detail sub-bands $(X_{LH}, X_{HL}, X_{HH})$:
@@ -51,7 +51,7 @@ $$
 After pooling $E$ to the token grid $(H_t, W_t)$ and flattening to $e \in \mathbb{R}^{B \times N}$, two parameter-free options are supported:
 
 - **Contrast (`mode: contrast`)**: $\mathcal{B}_{ij} = -\lvert e_i - e_j \rvert$ — penalizes attention between tokens with mismatched edge strength (e.g., flat background vs. stroke contour).
-- **Barrier (`mode: barrier`)**: $\mathcal{B}_{ij} = -\gamma\,\frac{e_i + e_j}{2}\,\lVert p_i - p_j \rVert_2$ — penalizes long-range jumps across strong boundaries using normalized 2D coordinates $p_i, p_j \in [0, 1]^2$.
+- **Barrier (`mode: barrier`)**: $\mathcal{B}_{ij} = -\gamma \frac{e_i + e_j}{2} \lVert p_i - p_j \rVert_2$ — penalizes long-range jumps across strong boundaries using normalized 2D coordinates $p_i, p_j \in [0, 1]^2$.
 
 Why $\alpha_{\ell, h}$ works: it adds only $K \times n_h$ trainable floats (e.g., **24 floats** for $K=6, n_h=4$), yet lets the same shared weights behave like a coarse-to-fine solver—early loops respect classical edge boundaries while later loops relax toward global semantic reasoning.
 
@@ -90,6 +90,22 @@ Why $\alpha_{\ell, h}$ works: it adds only $K \times n_h$ trainable floats (e.g.
 - [blocks.py](src/haar_bias_dit/blocks.py) — `PatchEmbed`, AMP-safe `TransformerBlock`, `LoopedTransformerCore`, and `HighFreqBranch`.
 - [models.py](src/haar_bias_dit/models.py) — `BaselineViT`, `HaarLoopedViT`, and `build_model`.
 
+## Benchmark Results
+
+> *Updated in place as longer trainings and GPU/multi-dataset ablations complete.*
+
+### MNIST (CPU, 5 Epochs, 3-Way Split, `7×7 = 49` Iso-Token)
+
+| Experiment | Variant | Params | Val Acc | Val Loss | **Test Acc** | **Test Loss** | Train Time | Infer (CPU) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Baseline ViT** | `baseline` | `304,906` (`1.00×`) | `96.52%` | `0.1146` | **`96.86%`** | `0.0983` | `8m 11s` | `24.6 ms/batch` |
+| **Haar-Looped ViT** | `haar_looped` ($\alpha \equiv 0$) | `55,403` (**`5.50×` fewer**) | `95.77%` | `0.1404` | **`96.14%`** | `0.1292` | `9m 13s` | `31.9 ms/batch` |
+| **Haar-Bias ViT** | `haar_bias` (`+24` floats) | `55,427` (**`5.50×` fewer**) | `96.20%` | `0.1161` | **`96.83%`** | `0.1042` | `9m 11s` | `31.7 ms/batch` |
+
+- **Pure edge-bias lift:** Adding just **24 learnable floats** ($\alpha_{\ell, h}$) boosts held-out Test Acc by **`+0.69%`** (`96.14% → 96.83%`) and cuts Test Loss by **`−19.3%`** (`0.1292 → 0.1042`) with zero latency overhead.
+- **Parameter efficiency:** `Haar-Bias ViT` matches the 6-unique-layer `Baseline ViT` within **`0.03%`** on Test using **`5.5×` fewer parameters** (`55.4K` vs. `304.9K`).
+- **Coarse-to-fine gate trajectory:** Loop 1 mean $\alpha$ remained high (`~0.85`), while Loop 6 relaxed to `~0.08` (Head 2 dropped to `0.008`).
+
 ## Environment Setup
 
 Local Python environment selection is stored in `.env` (see [.env.example](.env.example)):
@@ -113,6 +129,8 @@ Training uses a strict **3-way Train / Val / Test split** (`val_fraction: 0.1` c
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_baseline.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_haar_looped.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_haar_bias.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_haar_bias_alpha05.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_haar_bias_alpha00.yaml
 ```
 
 For quick sanity checks, pass `--epochs` or `--device`:

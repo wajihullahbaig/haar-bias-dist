@@ -31,6 +31,8 @@ CONFIG_DIR = Path(__file__).resolve().parent.parent / "configs"
         "mnist_cpu_baseline.yaml",
         "mnist_cpu_haar_looped.yaml",
         "mnist_cpu_haar_bias.yaml",
+        "mnist_cpu_haar_bias_alpha05.yaml",
+        "mnist_cpu_haar_bias_alpha00.yaml",
         "cifar100_gpu_haar_bias.yaml",
     ],
 )

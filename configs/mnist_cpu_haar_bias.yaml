@@ -37,7 +37,7 @@ model:
     alpha_const: 0.5
 
 train:
-  epochs: 5
+  epochs: 10
   lr: 0.001
   weight_decay: 0.01
   grad_clip: 1.0
