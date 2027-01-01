@@ -1,0 +1,329 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 790" width="1240" height="790" role="img" aria-labelledby="title desc">
+  <title id="title">Haar-Bias-DiT Architecture</title>
+  <desc id="desc">Dual-stream Haar frequency-split hybrid pyramid combining a fixed 2D Haar DWT, a classical edge-affinity attention bias, a lightweight high-frequency depthwise-separable conv branch, and a weight-tied looped transformer core with progressive relaxation gates.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+      .math { font-family: "Cambria Math", "STIX Two Math", "STIXGeneral", "Latin Modern Math", Georgia, "Times New Roman", serif; }
+    </style>
+
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#94A8B8"/>
+      <stop offset="35%" stop-color="#8FA5C7"/>
+      <stop offset="68%" stop-color="#D4B483"/>
+      <stop offset="100%" stop-color="#8EB59E"/>
+    </linearGradient>
+    <linearGradient id="alphaBar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C89B54"/>
+      <stop offset="100%" stop-color="#7C6D9E"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1F2937" flood-opacity="0.06"/>
+    </filter>
+
+    <!-- Arrow markers -->
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#4F728A"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#4E6A96"/>
+    </marker>
+    <marker id="arrOchre" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#A87B3B"/>
+    </marker>
+    <marker id="arrSage" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#477D60"/>
+    </marker>
+    <marker id="arrPlum" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#6B5B91"/>
+    </marker>
+    <marker id="arrStone" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#526A80"/>
+    </marker>
+  </defs>
+
+  <!-- Warm paper canvas -->
+  <rect x="0" y="0" width="1240" height="790" rx="16" fill="#FAF9F6"/>
+  <rect x="0.6" y="0.6" width="1238.8" height="788.8" rx="15.5" fill="none" stroke="#E6E2DA" stroke-width="1.2"/>
+
+  <!-- Subtle top hairline accent -->
+  <rect x="30" y="18" width="1180" height="2.5" rx="1.25" fill="url(#accentBar)" opacity="0.75"/>
+
+  <!-- Header -->
+  <g>
+    <text x="34" y="54" class="sans" font-size="26" font-weight="700" fill="#1F2937" letter-spacing="-0.4">Haar-Bias-DiT Architecture</text>
+    <text x="34" y="76" class="sans" font-size="12.8" fill="#525B6B">Haar Frequency-Split Pyramid + Classical Edge-Affinity Attention Bias in a Weight-Tied Looped Transformer</text>
+
+    <rect x="854" y="34" width="164" height="28" rx="14" fill="#F2F0EB" stroke="#D8D4CB" stroke-width="1"/>
+    <circle cx="871" cy="48" r="3.5" fill="#4F728A"/>
+    <text x="882" y="52" class="mono" font-size="10.8" fill="#374151">PyTorch · CPU/GPU</text>
+
+    <rect x="1028" y="34" width="182" height="28" rx="14" fill="#F2F0EB" stroke="#D8D4CB" stroke-width="1"/>
+    <circle cx="1045" cy="48" r="3.5" fill="#6B5B91"/>
+    <text x="1056" y="52" class="mono" font-size="10.8" fill="#374151">MNIST 7×7 = 49 tok</text>
+  </g>
+
+  <line x1="30" y1="96" x2="1210" y2="96" stroke="#E6E2DA" stroke-width="1"/>
+
+  <!-- ========================================================= -->
+  <!-- CONNECTORS (muted 1.6px strokes behind cards)             -->
+  <!-- ========================================================= -->
+  <!-- Input -> HaarDWT2D -->
+  <path d="M158,326 L188,326" fill="none" stroke="#4F728A" stroke-width="1.6" marker-end="url(#arrSlate)"/>
+
+  <!-- HaarDWT2D -> Low-Freq Core (LL) -->
+  <path d="M338,274 C360,274 354,179 374,179" fill="none" stroke="#4E6A96" stroke-width="1.6" marker-end="url(#arrBlue)"/>
+  <!-- HaarDWT2D -> EdgeBiasBuilder (LH, HL, HH) -->
+  <path d="M338,326 L374,326" fill="none" stroke="#A87B3B" stroke-width="1.6" marker-end="url(#arrOchre)"/>
+  <!-- HaarDWT2D -> HighFreqBranch (LH, HL, HH) -->
+  <path d="M338,378 C360,378 354,488 374,488" fill="none" stroke="#477D60" stroke-width="1.6" marker-end="url(#arrSage)"/>
+
+  <!-- Low-Freq Core -> Looped Transformer Core -->
+  <path d="M624,179 L660,179" fill="none" stroke="#4E6A96" stroke-width="1.6" marker-end="url(#arrBlue)"/>
+
+  <!-- EdgeBiasBuilder -> Pre-Norm MHSA (bias injection) -->
+  <path d="M624,330 C646,330 640,218 678,218" fill="none" stroke="#A87B3B" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrOchre)"/>
+
+  <!-- Looped Core -> Fusion Z^(K) -->
+  <path d="M986,274 L1010,274" fill="none" stroke="#6B5B91" stroke-width="1.6" marker-end="url(#arrPlum)"/>
+
+  <!-- HighFreqBranch -> Bypass lane under Looped Core -> Fusion H_feat -->
+  <path d="M624,488 L992,488 C1000,488 1000,478 1000,466 L1000,360 C1000,352 1004,348 1010,348" fill="none" stroke="#477D60" stroke-width="1.6" marker-end="url(#arrSage)"/>
+  <rect x="742" y="476" width="168" height="23" rx="11.5" fill="#EFF6F1" stroke="#8EB59E" stroke-width="1"/>
+  <text x="826" y="491" text-anchor="middle" class="mono" font-size="10" fill="#2E6347">bypasses self-attention</text>
+
+  <!-- ========================================================= -->
+  <!-- COL 1: INPUT IMAGE (Cool Mist Slate)                      -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="242" width="128" height="168" rx="12" fill="#F1F5F8" stroke="#94A8B8" stroke-width="1.2"/>
+    <text x="94" y="268" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#1F2937">Input Image</text>
+    <rect x="55" y="280" width="78" height="78" rx="7" fill="#E8EEF3" stroke="#94A8B8" stroke-width="1"/>
+    <path d="M74.5,280 V358 M94,280 V358 M113.5,280 V358 M55,299.5 H133 M55,319 H133 M55,338.5 H133" stroke="#B8C7D4" stroke-width="0.7"/>
+    <path d="M71,298 L115,298 L92,344" fill="none" stroke="#2D3B47" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="94" y="380" text-anchor="middle" class="math" font-size="14" font-style="italic" font-weight="600" fill="#36556B">X</text>
+    <text x="94" y="398" text-anchor="middle" class="mono" font-size="10.2" fill="#525B6B">(B, C, H, W)</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- COL 2: HAAR DWT 2D (Cool Mist Slate)                      -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="192" y="218" width="146" height="216" rx="12" fill="#F1F5F8" stroke="#94A8B8" stroke-width="1.2"/>
+    <text x="265" y="245" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#1F2937">HaarDWT2D</text>
+    <rect x="208" y="254" width="114" height="20" rx="10" fill="#E4EDF3" stroke="#94A8B8" stroke-width="0.9"/>
+    <text x="265" y="268" text-anchor="middle" class="mono" font-size="9.6" fill="#36556B">fixed 2×2 · 0 params</text>
+
+    <rect x="209" y="286" width="52" height="46" rx="7" fill="#EFF3F9" stroke="#8FA5C7" stroke-width="1.1"/>
+    <text x="235" y="306" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#36517D">LL</text>
+    <text x="235" y="321" text-anchor="middle" class="sans" font-size="8.8" fill="#525B6B">approx</text>
+
+    <rect x="269" y="286" width="52" height="46" rx="7" fill="#FBF5EA" stroke="#D4B483" stroke-width="1.1"/>
+    <text x="295" y="306" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#8A5A1E">LH</text>
+    <text x="295" y="321" text-anchor="middle" class="sans" font-size="8.8" fill="#6B5A45">horiz</text>
+
+    <rect x="209" y="340" width="52" height="46" rx="7" fill="#FBF5EA" stroke="#D4B483" stroke-width="1.1"/>
+    <text x="235" y="360" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#8A5A1E">HL</text>
+    <text x="235" y="375" text-anchor="middle" class="sans" font-size="8.8" fill="#6B5A45">vert</text>
+
+    <rect x="269" y="340" width="52" height="46" rx="7" fill="#EFF6F1" stroke="#8EB59E" stroke-width="1.1"/>
+    <text x="295" y="360" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#2E6347">HH</text>
+    <text x="295" y="375" text-anchor="middle" class="sans" font-size="8.8" fill="#466353">diag</text>
+
+    <text x="265" y="407" text-anchor="middle" class="mono" font-size="10" fill="#374151">(B, C, H/2, W/2)</text>
+    <text x="265" y="422" text-anchor="middle" class="sans" font-size="9.5" fill="#4F728A">4× spatial area drop</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- COL 3A: LOW-FREQ SEMANTIC CORE (Dusty Steel Blue)         -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="378" y="124" width="246" height="110" rx="12" fill="#EFF3F9" stroke="#8FA5C7" stroke-width="1.2"/>
+    <rect x="394" y="136" width="144" height="18" rx="9" fill="#E1E9F5" stroke="#8FA5C7" stroke-width="0.8"/>
+    <text x="466" y="149" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#36517D">LOW-FREQ SEMANTIC CORE</text>
+    <text x="394" y="176" class="sans" font-size="13.5" font-weight="700" fill="#1F2937">PatchEmbed(<tspan class="math" font-style="italic">X</tspan><tspan class="math" dy="2.5" font-size="9">LL</tspan><tspan dy="-2.5">) + </tspan><tspan class="math" font-style="italic">P</tspan><tspan class="math" dy="2.5" font-size="9">pos</tspan></text>
+    <text x="394" y="195" class="mono" font-size="9.8" fill="#525B6B">Conv2d(p×p, s=p) + trunc_normal</text>
+    <rect x="394" y="204" width="166" height="21" rx="6" fill="#FFFFFF" stroke="#B7C6DC" stroke-width="0.9"/>
+    <text x="477" y="219" text-anchor="middle" class="math" font-size="12.5" fill="#36517D">
+      <tspan font-style="italic">Z</tspan><tspan dy="-4.5" font-size="8.5">(0)</tspan><tspan dy="4.5"> ∈ ℝ</tspan><tspan dy="-4.5" font-size="8.5">B×N×d</tspan>
+    </text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- COL 3B: EDGE-AFFINITY PRIOR (Warm Sand / Ochre)           -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="378" y="250" width="246" height="162" rx="12" fill="#FBF5EA" stroke="#D4B483" stroke-width="1.2"/>
+    <rect x="394" y="262" width="184" height="18" rx="9" fill="#F3E7CF" stroke="#D4B483" stroke-width="0.8"/>
+    <text x="486" y="275" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#8A5A1E">EDGE-AFFINITY PRIOR · 0 PARAMS</text>
+    <text x="394" y="299" class="sans" font-size="13.5" font-weight="700" fill="#1F2937">EdgeBiasBuilder</text>
+    <text x="394" y="318" class="math" font-size="11.2" fill="#7A4F1A">
+      <tspan font-style="italic">E</tspan> = (1/<tspan font-style="italic">C</tspan>) ∑<tspan dy="2.5" font-size="7.8" font-style="italic">c</tspan><tspan dy="-2.5"> √(</tspan><tspan font-style="italic">LH</tspan><tspan dy="-4" font-size="7.6">2</tspan><tspan dy="4">+</tspan><tspan font-style="italic">HL</tspan><tspan dy="-4" font-size="7.6">2</tspan><tspan dy="4">+</tspan><tspan font-style="italic">HH</tspan><tspan dy="-4" font-size="7.6">2</tspan><tspan dy="4">+ε)</tspan>
+    </text>
+    <text x="394" y="335" class="mono" font-size="9.3" fill="#4B5563">Pool (<tspan class="math" font-style="italic">H</tspan><tspan class="math" dy="2" font-size="7.5" font-style="italic">t</tspan><tspan dy="-2">, </tspan><tspan class="math" font-style="italic">W</tspan><tspan class="math" dy="2" font-size="7.5" font-style="italic">t</tspan><tspan dy="-2">) → Clamp [−5, 0]</tspan></text>
+    <text x="394" y="354" class="math" font-size="11.2" fill="#6B5A45">
+      Opt A (contrast):  ℬ<tspan dy="2.3" font-size="7.8" font-style="italic">ij</tspan><tspan dy="-2.3"> = −|</tspan><tspan font-style="italic">e</tspan><tspan dy="2.3" font-size="7.8" font-style="italic">i</tspan><tspan dy="-2.3"> − </tspan><tspan font-style="italic">e</tspan><tspan dy="2.3" font-size="7.8" font-style="italic">j</tspan><tspan dy="-2.3">|</tspan>
+    </text>
+    <text x="394" y="372" class="math" font-size="11.2" fill="#6B5A45">
+      Opt B (barrier):  ℬ<tspan dy="2.3" font-size="7.8" font-style="italic">ij</tspan><tspan dy="-2.3"> = −γ·½(</tspan><tspan font-style="italic">e</tspan><tspan dy="2.3" font-size="7.8" font-style="italic">i</tspan><tspan dy="-2.3">+</tspan><tspan font-style="italic">e</tspan><tspan dy="2.3" font-size="7.8" font-style="italic">j</tspan><tspan dy="-2.3">)‖</tspan><tspan font-style="italic">p</tspan><tspan dy="2.3" font-size="7.8" font-style="italic">i</tspan><tspan dy="-2.3">−</tspan><tspan font-style="italic">p</tspan><tspan dy="2.3" font-size="7.8" font-style="italic">j</tspan><tspan dy="-2.3">‖</tspan><tspan dy="2.3" font-size="7.8">2</tspan>
+    </text>
+    <rect x="394" y="383" width="174" height="21" rx="6" fill="#FFFFFF" stroke="#DFC79E" stroke-width="0.9"/>
+    <text x="481" y="398" text-anchor="middle" class="math" font-size="12.5" fill="#8A5A1E">
+      <tspan font-weight="600">ℬ</tspan> ∈ ℝ<tspan dy="-4.5" font-size="8.5">B×1×N×N</tspan>
+    </text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- COL 3C: HIGH-FREQ DETAIL RESIDUAL (Muted Sage)            -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="378" y="430" width="246" height="114" rx="12" fill="#EFF6F1" stroke="#8EB59E" stroke-width="1.2"/>
+    <rect x="394" y="442" width="174" height="18" rx="9" fill="#DFEFE5" stroke="#8EB59E" stroke-width="0.8"/>
+    <text x="481" y="455" text-anchor="middle" class="mono" font-size="9" font-weight="600" fill="#2E6347">HIGH-FREQ DETAIL RESIDUAL</text>
+    <text x="394" y="481" class="sans" font-size="13.5" font-weight="700" fill="#1F2937">HighFreqBranch</text>
+    <text x="394" y="499" class="mono" font-size="9.6" fill="#2E6347">[LH ‖ HL ‖ HH]  (3C channels)</text>
+    <text x="394" y="514" class="mono" font-size="9.4" fill="#4B5563">2× DW-Sep Conv · BN · SiLU</text>
+    <text x="394" y="530" class="math" font-size="11.2" fill="#3B6E52"><tspan font-style="italic">H</tspan><tspan dy="2" font-size="8">feat</tspan><tspan dy="-2" class="mono" font-size="9.2">  (&lt;10% total FLOPs)</tspan></text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- COL 4: WEIGHT-TIED LOOPED TRANSFORMER (Soft Slate-Plum)   -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="664" y="124" width="322" height="310" rx="14" fill="#F4F1F8" stroke="#A89EC2" stroke-width="1.4" stroke-dasharray="7,4"/>
+    <rect x="682" y="136" width="224" height="20" rx="10" fill="#E8E2F2" stroke="#A89EC2" stroke-width="0.8"/>
+    <text x="794" y="150" text-anchor="middle" class="mono" font-size="9.1" font-weight="600" fill="#504078">WEIGHT-TIED CORE <tspan class="math" font-style="italic" font-size="11.5">f</tspan><tspan class="math" dy="2" font-size="8.2" font-style="italic">θ</tspan><tspan dy="-2"> · </tspan><tspan class="math" font-style="italic" font-size="11">K</tspan> LOOPS</text>
+
+    <!-- Highlighted Pre-Norm MHSA + Edge-Biased Attention Formula Card -->
+    <rect x="682" y="168" width="258" height="96" rx="9" fill="#FFFDF8" stroke="#C9A978" stroke-width="1.3"/>
+    <text x="811" y="186" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1F2937">Pre-Norm MHSA + Edge Bias</text>
+
+    <!-- Properly anchored Attention Equation (zero overlap, no negative dx) -->
+    <g fill="#1F2937">
+      <!-- Left side anchored right of fraction -->
+      <text x="778" y="222" text-anchor="end" class="math" font-size="14">
+        softmax<tspan font-size="22" dy="4">(</tspan>
+      </text>
+      <!-- Numerator centered at x=810 -->
+      <text x="810" y="211" text-anchor="middle" class="math" font-size="13">
+        <tspan font-style="italic">Q</tspan><tspan dy="2.8" font-size="8.4" font-style="italic">h</tspan><tspan dy="-2.8" dx="2" font-style="italic">K</tspan><tspan dy="2.8" font-size="8.4" font-style="italic">h</tspan><tspan dy="-6.8" font-size="8.2">⊤</tspan>
+      </text>
+      <!-- Horizontal fraction bar -->
+      <line x1="784" y1="217" x2="836" y2="217" stroke="#1F2937" stroke-width="1.1"/>
+      <!-- Denominator centered at x=810 -->
+      <text x="810" y="232" text-anchor="middle" class="math" font-size="12.5">
+        √<tspan font-style="italic">d</tspan><tspan dy="2.4" font-size="8.4" font-style="italic">h</tspan>
+      </text>
+      <!-- Right side anchored left of fraction -->
+      <text x="842" y="222" text-anchor="start" class="math" font-size="14">
+        + <tspan font-weight="700" fill="#8A5A1E" font-style="italic">α</tspan><tspan dy="3.2" font-size="8.6" font-style="italic" fill="#8A5A1E">ℓ,h</tspan><tspan dy="-3.2" fill="#8A5A1E">·ℬ</tspan><tspan font-size="22" dy="4">)</tspan><tspan dy="-4" dx="2" font-style="italic">V</tspan><tspan dy="3" font-size="8.6" font-style="italic">h</tspan>
+      </text>
+    </g>
+
+    <text x="811" y="253" text-anchor="middle" class="mono" font-size="8.5" fill="#6B7280">
+      <tspan class="math" font-size="10.2">Attn</tspan><tspan class="math" dy="2" font-size="7.2" font-style="italic">ℓ,h</tspan><tspan dy="-2" class="math" font-size="10.2">(<tspan font-style="italic">Z</tspan><tspan dy="-3.5" font-size="7">(ℓ−1)</tspan><tspan dy="3.5">)</tspan></tspan>  ·  SDPA (ℬ → q.dtype)
+    </text>
+
+    <!-- Arrow MHSA -> FFN -->
+    <path d="M811,264 L811,280" fill="none" stroke="#6B5B91" stroke-width="1.5" marker-end="url(#arrPlum)"/>
+
+    <!-- Pre-Norm GELU FFN block -->
+    <rect x="682" y="283" width="258" height="50" rx="9" fill="#FFFFFF" stroke="#CFC8DF" stroke-width="1"/>
+    <text x="811" y="303" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1F2937">Pre-Norm GELU FFN</text>
+    <text x="811" y="321" text-anchor="middle" class="mono" font-size="9.5" fill="#4B5563">LN → Linear → GELU → Linear</text>
+
+    <!-- Curved loop-back arrow (l = 1 ... K) -->
+    <path d="M940,308 L959,308 C967,308 969,300 969,292 L969,218 C969,210 967,204 959,204 L945,204" fill="none" stroke="#6B5B91" stroke-width="1.6" marker-end="url(#arrPlum)"/>
+    <text x="968" y="256" text-anchor="middle" class="math" font-size="11" font-style="italic" font-weight="700" fill="#504078" transform="rotate(-90 968 256)">ℓ = 1 … K</text>
+
+    <!-- Embedded Progressive Relaxation bar chart -->
+    <rect x="682" y="348" width="286" height="68" rx="9" fill="#FAF9FC" stroke="#CFC8DF" stroke-width="1"/>
+    <text x="696" y="366" class="sans" font-size="10.4" font-weight="700" fill="#374151">Progressive Relaxation <tspan class="math" font-style="italic" font-size="12" fill="#8A5A1E">α</tspan><tspan class="math" font-style="italic" font-size="8.6" dy="2.2" fill="#8A5A1E">ℓ,h</tspan></text>
+    <text x="956" y="366" text-anchor="end" class="math" font-size="10.5" fill="#8A5A1E"><tspan font-style="italic">K</tspan> × <tspan font-style="italic">n</tspan><tspan dy="2" font-size="8" font-style="italic">h</tspan><tspan dy="-2"> floats</tspan></text>
+
+    <!-- 6 descending bars (1.0 -> 0.1) -->
+    <rect x="698" y="376" width="14" height="29" rx="3" fill="url(#alphaBar)"/>
+    <rect x="718" y="381" width="14" height="24" rx="3" fill="url(#alphaBar)" opacity="0.9"/>
+    <rect x="738" y="386" width="14" height="19" rx="3" fill="url(#alphaBar)" opacity="0.8"/>
+    <rect x="758" y="391" width="14" height="14" rx="3" fill="url(#alphaBar)" opacity="0.7"/>
+    <rect x="778" y="396" width="14" height="9" rx="3" fill="url(#alphaBar)" opacity="0.6"/>
+    <rect x="798" y="401" width="14" height="4" rx="3" fill="url(#alphaBar)" opacity="0.5"/>
+    <line x1="696" y1="406" x2="816" y2="406" stroke="#9CA3AF" stroke-width="0.9"/>
+
+    <text x="832" y="388" class="math" font-size="11.2" fill="#504078">
+      <tspan font-style="italic">α</tspan><tspan dy="2.2" font-size="8">1</tspan><tspan dy="-2.2"> = 1.0 → </tspan><tspan font-style="italic">α</tspan><tspan dy="2.2" font-size="8">6</tspan><tspan dy="-2.2"> = 0.1</tspan>
+    </text>
+    <text x="832" y="404" class="sans" font-size="9.3" fill="#6B7280">edges first → global last</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- COL 5: DUAL-STREAM RECOMBINATION (Neutral Warm Stone)     -->
+  <!-- ========================================================= -->
+  <g filter="url(#shadow)">
+    <rect x="1014" y="214" width="196" height="246" rx="12" fill="#F4F4F2" stroke="#B8BDC7" stroke-width="1.2"/>
+    <text x="1112" y="240" text-anchor="middle" class="sans" font-size="13.5" font-weight="700" fill="#1F2937">Frequency Fusion</text>
+
+    <rect x="1030" y="252" width="164" height="48" rx="8" fill="#FFFFFF" stroke="#CFC8DF" stroke-width="1"/>
+    <text x="1112" y="272" text-anchor="middle" class="mono" font-size="9.8" font-weight="600" fill="#504078">LN + AvgPool(<tspan class="math" font-style="italic" font-size="11.5">Z</tspan><tspan class="math" font-size="8" dy="-3.5" font-style="italic">(K)</tspan><tspan dy="3.5">)</tspan></text>
+    <text x="1112" y="289" text-anchor="middle" class="mono" font-size="9.4" fill="#6B7280">(<tspan class="math" font-style="italic">B</tspan>, <tspan class="math" font-style="italic">d</tspan>)</text>
+
+    <text x="1112" y="318" text-anchor="middle" class="mono" font-size="10.8" font-weight="700" fill="#4B5563">⊕ concat</text>
+
+    <rect x="1030" y="328" width="164" height="48" rx="8" fill="#FFFFFF" stroke="#B3CFC0" stroke-width="1"/>
+    <text x="1112" y="348" text-anchor="middle" class="mono" font-size="9.8" font-weight="600" fill="#2E6347">AvgPool(<tspan class="math" font-style="italic" font-size="11.5">H</tspan><tspan class="math" font-size="8" dy="2">feat</tspan><tspan dy="-2">)</tspan></text>
+    <text x="1112" y="365" text-anchor="middle" class="mono" font-size="9.4" fill="#6B7280">(<tspan class="math" font-style="italic">B</tspan>, <tspan class="math" font-style="italic">d</tspan><tspan class="math" dy="2" font-size="7.4">hf</tspan><tspan dy="-2">)</tspan></text>
+
+    <path d="M1112,376 L1112,392" fill="none" stroke="#526A80" stroke-width="1.5" marker-end="url(#arrStone)"/>
+
+    <rect x="1030" y="396" width="164" height="46" rx="8" fill="#E6EDF3" stroke="#94A8B8" stroke-width="1"/>
+    <text x="1112" y="416" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#1F2937">Linear Head</text>
+    <text x="1112" y="432" text-anchor="middle" class="mono" font-size="9.5" fill="#2C4A63">logits (B, num_classes)</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM STRIP: 3-WAY ISO-TOKEN VARIANT COMPARISON          -->
+  <!-- ========================================================= -->
+  <line x1="30" y1="572" x2="1210" y2="572" stroke="#E6E2DA" stroke-width="1"/>
+  <text x="34" y="594" class="sans" font-size="11.5" font-weight="700" fill="#4B5563" letter-spacing="0.5">3-WAY ISO-TOKEN BENCHMARK  ·  MNIST 28×28  (ALL VARIANTS ALIGNED AT 7×7 = 49 TOKENS)</text>
+
+  <!-- Baseline ViT -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="608" width="372" height="108" rx="11" fill="#F5F5F3" stroke="#C4C8D0" stroke-width="1.1"/>
+    <rect x="46" y="623" width="84" height="20" rx="10" fill="#E7E8EC" stroke="#B8BDC7" stroke-width="0.8"/>
+    <text x="88" y="637" text-anchor="middle" class="mono" font-size="9.3" font-weight="700" fill="#374151">VARIANT A</text>
+    <text x="142" y="638" class="sans" font-size="14" font-weight="700" fill="#1F2937">Baseline ViT</text>
+    <text x="46" y="665" class="mono" font-size="10.2" fill="#374151">6 unique blocks · raw patches (p=4)</text>
+    <text x="46" y="683" class="mono" font-size="10.2" fill="#6B7280">~304.9K params  ·  no DWT · no bias</text>
+    <text x="46" y="701" class="sans" font-size="10.5" fill="#6B7280">Reference accuracy &amp; wall-clock speed</text>
+  </g>
+
+  <!-- Haar-Looped ViT -->
+  <g filter="url(#shadow)">
+    <rect x="434" y="608" width="372" height="108" rx="11" fill="#EFF6F1" stroke="#8EB59E" stroke-width="1.1"/>
+    <rect x="450" y="623" width="84" height="20" rx="10" fill="#DFEFE5" stroke="#8EB59E" stroke-width="0.8"/>
+    <text x="492" y="637" text-anchor="middle" class="mono" font-size="9.3" font-weight="700" fill="#2E6347">VARIANT B</text>
+    <text x="546" y="638" class="sans" font-size="14" font-weight="700" fill="#1F2937">Haar-Looped ViT</text>
+    <text x="450" y="665" class="mono" font-size="10.2" fill="#374151">Haar DWT + Looped Core (K=6, α ≡ 0)</text>
+    <text x="450" y="683" class="mono" font-size="10.2" fill="#2E6347">~55.4K params (5.5× fewer) · p=2 on LL</text>
+    <text x="450" y="701" class="sans" font-size="10.5" fill="#525B6B">Isolates frequency split + weight-tying</text>
+  </g>
+
+  <!-- Haar-Bias ViT -->
+  <g filter="url(#shadow)">
+    <rect x="838" y="608" width="372" height="108" rx="11" fill="#F8F4EC" stroke="#C9A978" stroke-width="1.2"/>
+    <rect x="854" y="623" width="84" height="20" rx="10" fill="#EFE4CE" stroke="#C9A978" stroke-width="0.8"/>
+    <text x="896" y="637" text-anchor="middle" class="mono" font-size="9.3" font-weight="700" fill="#8A5A1E">VARIANT C</text>
+    <text x="950" y="638" class="sans" font-size="14" font-weight="700" fill="#1F2937">Haar-Bias ViT</text>
+    <text x="854" y="665" class="mono" font-size="10.2" fill="#374151">Haar DWT + Loop + Edge Bias <tspan class="math" font-style="italic" font-size="11.5">α</tspan><tspan class="math" font-style="italic" font-size="8.2" dy="2">ℓ,h</tspan><tspan class="math" font-size="11.5" dy="-2">ℬ</tspan></text>
+    <text x="854" y="683" class="mono" font-size="10.2" fill="#8A5A1E">~55.4K + <tspan class="math" font-style="italic" font-size="11.2">K·n</tspan><tspan class="math" font-style="italic" font-size="8" dy="2">h</tspan><tspan dy="-2"> params (+24 floats)</tspan></text>
+    <text x="854" y="701" class="sans" font-size="10.5" fill="#525B6B">Isolates classical edge-affinity prior</text>
+  </g>
+
+  <!-- Footer ribbon -->
+  <rect x="30" y="736" width="1180" height="30" rx="15" fill="#F2F0EB" stroke="#DDD9D0" stroke-width="1"/>
+  <text x="620" y="755" text-anchor="middle" class="mono" font-size="10.3" fill="#4B5563">
+    3-Way Split: Train (90% train=True)  ·  Val (10% clean eval transforms)  ·  Held-Out Test (official train=False, scored once on best-val weights)  ·  Live Step CSV + Total Time
+  </text>
+</svg>
