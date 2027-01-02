@@ -71,10 +71,12 @@ class HaarLoopedViT(nn.Module):
         alpha_start: float,
         alpha_end: float,
         alpha_const: float,
+        dwt_levels: int = 1,
     ) -> None:
         super().__init__()
         self.grid_h = grid_h
         self.grid_w = grid_w
+        self.dwt_levels = dwt_levels
         self.dwt = HaarDWT2D()
         self.edge_bias = edge_bias
         self.patch_embed = PatchEmbed(in_channels, embed_dim, patch_size, grid_h, grid_w)
@@ -96,6 +98,8 @@ class HaarLoopedViT(nn.Module):
 
     def forward(self, x: Tensor) -> Tensor:
         ll, lh, hl, hh = self.dwt(x)
+        for _ in range(self.dwt_levels - 1):
+            ll, lh, hl, hh = self.dwt(ll)
         static_bias = None
         if self.edge_bias is not None:
             _, static_bias = self.edge_bias(lh, hl, hh, self.grid_h, self.grid_w)
@@ -130,7 +134,7 @@ def build_model(model_cfg: ModelConfig, data_cfg: DataConfig) -> nn.Module:
             mlp_ratio=model_cfg.mlp_ratio,
             dropout=model_cfg.dropout,
         )
-    sub_size = _check_divisible(data_cfg.image_size, 2, "image_size")
+    sub_size = _check_divisible(data_cfg.image_size, 2 ** model_cfg.dwt_levels, "image_size")
     grid = _check_divisible(sub_size, model_cfg.patch_size, "DWT sub-band size")
     bias_cfg = model_cfg.bias
     edge_bias = (
@@ -163,4 +167,5 @@ def build_model(model_cfg: ModelConfig, data_cfg: DataConfig) -> nn.Module:
         alpha_start=bias_cfg.alpha_start,
         alpha_end=bias_cfg.alpha_end,
         alpha_const=bias_cfg.alpha_const,
+        dwt_levels=model_cfg.dwt_levels,
     )

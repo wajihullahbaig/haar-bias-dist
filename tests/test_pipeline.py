@@ -41,6 +41,9 @@ CONFIG_DIR = Path(__file__).resolve().parent.parent / "configs"
         "cifar100_cpu_haar_bias.yaml",
         "cifar100_cpu_haar_bias_barrier.yaml",
         "cifar100_gpu_haar_bias.yaml",
+        "stl10_cpu_baseline.yaml",
+        "stl10_cpu_haar_looped_dwt2.yaml",
+        "stl10_cpu_haar_bias_dwt2.yaml",
     ],
 )
 def test_load_yaml_configs(filename: str) -> None:
@@ -48,7 +51,7 @@ def test_load_yaml_configs(filename: str) -> None:
     assert cfg.experiment.name
     assert cfg.model.variant in {"baseline", "haar_looped", "haar_bias"}
     assert cfg.data.val_fraction == 0.1
-    assert cfg.train.plot_every_n_steps == 300
+    assert cfg.train.plot_every_n_steps > 0
 
 
 def test_resolve_device_cpu() -> None:

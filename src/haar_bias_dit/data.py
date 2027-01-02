@@ -20,9 +20,10 @@ def _build_transforms(dataset_name: str, image_size: int) -> tuple[transforms.Co
     mean_std = {
         "cifar10": ((0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)),
         "cifar100": ((0.5071, 0.4867, 0.4408), (0.2675, 0.2565, 0.2761)),
+        "stl10": ((0.4467, 0.4398, 0.4066), (0.2603, 0.2566, 0.2713)),
     }
     if dataset_name not in mean_std:
-        raise ValueError(f"Unsupported dataset '{dataset_name}', expected mnist, cifar10, or cifar100")
+        raise ValueError(f"Unsupported dataset '{dataset_name}', expected mnist, cifar10, cifar100, or stl10")
     mean, std = mean_std[dataset_name]
     train_tf = transforms.Compose(
         [
@@ -48,6 +49,8 @@ def _load_split(
     train: bool,
     transform: transforms.Compose,
 ) -> Dataset[tuple[torch.Tensor, int]]:
+    if dataset_name == "stl10":
+        return datasets.STL10(root=root, split="train" if train else "test", download=True, transform=transform)
     registry = {
         "mnist": datasets.MNIST,
         "cifar10": datasets.CIFAR10,

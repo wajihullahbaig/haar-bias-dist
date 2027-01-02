@@ -52,3 +52,27 @@ def test_cifar_haar_bias_forward() -> None:
     model = build_model(model_cfg, data_cfg)
     logits = model(torch.randn(2, 3, 32, 32))
     assert logits.shape == (2, 100)
+
+
+@pytest.mark.parametrize("variant", ["haar_looped", "haar_bias"])
+def test_stl10_dwt2_forward_backward(variant: str) -> None:
+    data_cfg = DataConfig(dataset="stl10", image_size=96, in_channels=3, num_classes=10)
+    model_cfg = ModelConfig(
+        variant=variant,
+        dwt_levels=2,
+        patch_size=3,
+        embed_dim=32,
+        num_heads=4,
+        num_loops=3,
+        high_freq_dim=16,
+    )
+    model = build_model(model_cfg, data_cfg)
+    logits = model(torch.randn(2, 3, 96, 96))
+    assert logits.shape == (2, 10)
+    loss = torch.nn.functional.cross_entropy(logits, torch.randint(0, 10, (2,)))
+    loss.backward()
+    if variant == "haar_bias":
+        assert model.core.alpha.grad is not None
+        assert torch.isfinite(model.core.alpha.grad).all()
+    else:
+        assert model.alpha_matrix() is None

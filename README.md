@@ -157,6 +157,21 @@ Mean learned $\alpha_\ell$ across the 4 heads at **Epoch 10**:
 | :---: | :---: |
 | ![CIFAR-100 Alpha Contrast](docs/cifar100_alpha_contrast.jpg) | ![CIFAR-100 Alpha Barrier](docs/cifar100_alpha_barrier.jpg) |
 
+### STL-10 (`96×96` RGB, CPU, 15 Epochs, Matched-Patch Speedup Benchmark)
+
+> *First matched-patch benchmark: `Baseline ViT` (`patch_size=6`) runs **`256` tokens**; 2-level Haar DWT (`96→48→24`, `patch_size=3`) runs **`64` tokens** (`4×` shorter sequence, `~16×` fewer attention FLOPs).*
+
+| Experiment | Tokens | Params | Train Time | Infer (CPU) | Best Val Acc | **Test Acc** | **Test Loss** |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Baseline ViT** (`baseline`, `p=6`) | `256` (`1.0×`) | `324,042` (`1.00×`) | `20m 31s` (`1.00×`) | `207.8 ms` (`1.00×`) | `48.00%` | **`51.09%`** | `1.3242` |
+| **Haar-Looped ViT** (`dwt=2`, `p=3`) | **`64` (`4×` ↓)** | **`57,997` (`5.59×` ↓)** | **`4m 23s` (`4.68×` faster)** | **`45.3 ms` (`4.59×` faster)** | **`51.20%`** | `50.88%` | `1.3230` |
+| **Haar-Bias ViT** (`dwt=2`, `p=3`, `+24` floats) | **`64` (`4×` ↓)** | **`58,021` (`5.59×` ↓)** | **`5m 01s` (`4.09×` faster)** | **`52.1 ms` (`3.99×` faster)** | `49.40%` | `51.04%` | **`1.3213`** |
+
+- **4×–4.7× real wall-clock speedup at matched accuracy:** 2-level Haar DWT cuts training from **`20m 31s` → `4m 23s`–`5m 01s`** and CPU inference from **`207.8 ms` → `45.3–52.1 ms`** using **`5.59×` fewer parameters** while **matching Baseline Test Acc (`51.04%` vs. `51.09%`)** and achieving the **lowest Test Loss (`1.3213`)** and higher Best Val Acc (`49.40%` / `51.20%` vs. `48.00%`).
+- **2-level DWT changes what $\alpha_{\ell, h}$ learns:** Unlike 1-level DWT (where early > late decayed monotonically on MNIST, CIFAR-10, and CIFAR-100), after aggressive `16×` smoothing on `96×96` STL-10 images, late loops **climbed upward** from `0.5` (`Loop 2: +0.435 → Loop 6: +0.591`), re-injecting edge structure before final pooling.
+
+![STL-10 2-Level Haar-Bias Alpha Trajectory](docs/stl10_alpha_dwt2.jpg)
+
 ## Environment Setup
 
 Local Python environment selection is stored in `.env` (see [.env.example](.env.example)):
@@ -199,6 +214,14 @@ Compact CIFAR-100 on CPU (`8×8 = 64` iso-token, `embed_dim=64`, `dropout=0.1`):
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar100_cpu_haar_looped.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar100_cpu_haar_bias.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar100_cpu_haar_bias_barrier.yaml
+```
+
+STL-10 (`96×96` RGB) matched-patch speedup benchmark on CPU (`Baseline` `256` tokens vs. 2-level Haar DWT `64` tokens):
+
+```powershell
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\stl10_cpu_baseline.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\stl10_cpu_haar_looped_dwt2.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\stl10_cpu_haar_bias_dwt2.yaml
 ```
 
 For quick sanity checks, pass `--epochs` or `--device`:

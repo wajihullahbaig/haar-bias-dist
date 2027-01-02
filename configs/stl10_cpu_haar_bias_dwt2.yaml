@@ -1,0 +1,51 @@
+experiment:
+  name: stl10_cpu_haar_bias_dwt2
+  output_dir: outputs
+  seed: 42
+  device: cpu
+
+data:
+  dataset: stl10
+  data_dir: data
+  image_size: 96
+  in_channels: 3
+  num_classes: 10
+  batch_size: 64
+  num_workers: 0
+  val_fraction: 0.1
+
+model:
+  variant: haar_bias
+  dwt_levels: 2
+  patch_size: 3
+  embed_dim: 64
+  num_heads: 4
+  num_loops: 6
+  mlp_ratio: 4.0
+  dropout: 0.1
+  high_freq_dim: 32
+  input_injection_beta: 0.0
+  bias:
+    mode: contrast
+    pool: avg
+    gamma: 1.0
+    clamp_min: -5.0
+    clamp_max: 0.0
+    normalize: false
+    alpha_init: const
+    alpha_start: 1.0
+    alpha_end: 0.1
+    alpha_const: 0.5
+
+train:
+  epochs: 15
+  lr: 0.001
+  weight_decay: 0.01
+  grad_clip: 1.0
+  use_amp: false
+  log_every_n_steps: 25
+  plot_every_n_steps: 75
+  output_every_n_epochs: 1
+  save_checkpoints: false
+  bench_warmup: 5
+  bench_iters: 20

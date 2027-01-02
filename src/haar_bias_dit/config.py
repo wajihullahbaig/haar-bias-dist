@@ -57,6 +57,7 @@ class ModelConfig:
     mlp_ratio: float = 4.0
     dropout: float = 0.0
     high_freq_dim: int = 32
+    dwt_levels: int = 1
     input_injection_beta: float = 0.0
     bias: BiasConfig = field(default_factory=BiasConfig)
 
@@ -97,6 +98,8 @@ def load_config(path: str | Path) -> RunConfig:
     model_raw = dict(raw["model"])
     bias_cfg = BiasConfig(**model_raw.pop("bias", {}))
     model_cfg = ModelConfig(**model_raw, bias=bias_cfg)
+    if model_cfg.dwt_levels not in {1, 2}:
+        raise ValueError(f"model.dwt_levels must be 1 or 2, got {model_cfg.dwt_levels}")
     if model_cfg.variant not in VALID_VARIANTS:
         raise ValueError(
             f"Unsupported model variant '{model_cfg.variant}', expected one of {VALID_VARIANTS}"

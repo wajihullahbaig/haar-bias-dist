@@ -58,7 +58,7 @@ def main() -> None:
         loader = test_loader if args.target_label is not None else val_loader
         sample = _pick_sample(loader, args.target_label).to(device)
 
-    grid_h = (cfg.data.image_size // 2) // cfg.model.patch_size
+    grid_h = (cfg.data.image_size // (2 ** cfg.model.dwt_levels)) // cfg.model.patch_size
     bias_cfg = cfg.model.bias
     dwt = HaarDWT2D().to(device)
     builder = EdgeBiasBuilder(
@@ -67,6 +67,8 @@ def main() -> None:
     ).to(device)
     with torch.no_grad():
         ll, lh, hl, hh = dwt(sample)
+        for _ in range(cfg.model.dwt_levels - 1):
+            ll, lh, hl, hh = dwt(ll)
         edge_map, bias = builder(lh, hl, hh, grid_h, grid_h)
 
     out_path = args.output or (Path(cfg.experiment.output_dir) / cfg.experiment.name / "edge_bias_sanity.jpg")

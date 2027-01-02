@@ -15,7 +15,7 @@
 | `src/haar_bias_dit/config.py` | Typed YAML dataclasses (`RunConfig`), validation, and `resolve_device`. |
 | `src/haar_bias_dit/blocks.py` | `PatchEmbed`, Pre-Norm `TransformerBlock` (SDPA with dtype-safe `attn_mask`), `LoopedTransformerCore`, `DepthwiseSeparableBlock`, and `HighFreqBranch`. |
 | `src/haar_bias_dit/models.py` | `BaselineViT` (Baseline ViT), `HaarLoopedViT` (Haar-Looped ViT & Haar-Bias ViT), and `build_model`. |
-| `src/haar_bias_dit/data.py` | Dataset registry (`mnist`, `cifar10`, `cifar100`) and DataLoader construction with optional subset limits. |
+| `src/haar_bias_dit/data.py` | Dataset registry (`mnist`, `cifar10`, `cifar100`, `stl10`) and DataLoader construction with optional subset limits. |
 | `src/haar_bias_dit/logging_utils.py` | File + console `logging` setup and flushing `CsvLogger`. |
 | `src/haar_bias_dit/profiling.py` | Parameter counting and eval-mode latency / peak VRAM benchmarking (`torch.cuda.synchronize` on CUDA). |
 | `src/haar_bias_dit/plotting.py` | Headless Matplotlib (`Agg`) JPEG exporters for metrics, $\alpha_{\ell, h}$ trajectories, and edge-bias visualizations. |

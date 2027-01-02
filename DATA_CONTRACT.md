@@ -5,10 +5,10 @@
 - **Configuration (`.env`)**: Defines `CONDA_ENV_PATH` and `PYTHON_EXE` for selecting the local Python interpreter without modifying system `PATH`.
 - **Experiment YAML (`configs/*.yaml`)**: Required top-level sections:
   - `experiment`: `name`, `output_dir`, `seed`, `device` (`auto | cpu | cuda | cuda:<idx>`).
-  - `data`: `dataset` (`mnist | cifar10 | cifar100`), `data_dir`, `image_size`, `in_channels`, `num_classes`, `batch_size`, `num_workers`, `val_fraction` (default `0.1`, must be in `(0, 1)`), optional `train_subset`, `val_subset`, `test_subset`.
-  - `model`: `variant` (`baseline | haar_looped | haar_bias`), `patch_size`, `embed_dim`, `num_heads`, `num_loops`, `mlp_ratio`, `dropout`, `high_freq_dim`, `input_injection_beta`, `bias` (`mode`, `pool`, `gamma`, `clamp_min`, `clamp_max`, `normalize`, `alpha_init`, `alpha_start`, `alpha_end`, `alpha_const`).
+  - `data`: `dataset` (`mnist | cifar10 | cifar100 | stl10`), `data_dir`, `image_size`, `in_channels`, `num_classes`, `batch_size`, `num_workers`, `val_fraction` (default `0.1`, must be in `(0, 1)`), optional `train_subset`, `val_subset`, `test_subset`.
+  - `model`: `variant` (`baseline | haar_looped | haar_bias`), `dwt_levels` (`1 | 2`, default `1`), `patch_size`, `embed_dim`, `num_heads`, `num_loops`, `mlp_ratio`, `dropout`, `high_freq_dim`, `input_injection_beta`, `bias` (`mode`, `pool`, `gamma`, `clamp_min`, `clamp_max`, `normalize`, `alpha_init`, `alpha_start`, `alpha_end`, `alpha_const`).
   - `train`: `epochs`, `lr`, `weight_decay`, `grad_clip`, `use_amp`, `log_every_n_steps`, `plot_every_n_steps`, `output_every_n_epochs`, `save_checkpoints`, `bench_warmup`, `bench_iters`.
-- **Image Tensors**: `(B, C, H, W)` float tensors normalized with standard dataset mean/std. `H` and `W` must be even for `HaarDWT2D`, and `image_size` (or `image_size // 2` after DWT) must be divisible by `patch_size`.
+- **Image Tensors**: `(B, C, H, W)` float tensors normalized with standard dataset mean/std. `H` and `W` must be divisible by `2 ** dwt_levels` for `HaarDWT2D`, and `image_size` (or `image_size // (2 ** dwt_levels)` after DWT) must be divisible by `patch_size`.
 
 ## Internal Tensor Shapes
 
