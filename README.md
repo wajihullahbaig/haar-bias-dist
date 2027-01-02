@@ -126,6 +126,20 @@ Mean learned $\alpha_\ell$ across the 4 heads at **Epoch 10**:
 | :---: | :---: | :---: |
 | ![Alpha Decay](docs/alpha_decay.jpg) | ![Alpha Const 0.5](docs/alpha_const05.jpg) | ![Alpha Const 0.0](docs/alpha_const00.jpg) |
 
+### CIFAR-10 (CPU, 10 Epochs, 3-Way Split, `8×8 = 64` Iso-Token, `embed_dim=64`)
+
+| Experiment | Variant | Params | Best Val Acc | Val Loss | **Test Acc** | **Test Loss** | Train Time | Infer (CPU) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Baseline ViT** | `baseline` | `307,914` (`1.00×`) | `71.28%` | `0.8273` | **`70.06%`** | `0.8617` | `20m 41s` | `36.1 ms/batch` |
+| **Haar-Looped ViT** | `haar_looped` ($\alpha \equiv 0$) | `57,037` (**`5.40×` fewer**) | `66.62%` | `0.9399` | **`65.74%`** | `0.9617` | `21m 25s` | `39.1 ms/batch` |
+| **Haar-Bias ViT** | `haar_bias` (`const=0.5`, `+24` floats) | `57,061` (**`5.40×` fewer**) | **`67.16%`** | **`0.9342`** | **`65.70%`** | **`0.9515`** | `23m 46s` | `42.7 ms/batch` |
+
+- **Fast early convergence:** With `5.4×` fewer parameters, `Haar-Bias ViT` led `Baseline ViT` by **`+4.5%` Val Acc at Epoch 1** (`47.66%` vs. `43.18%`) and **`+3.9%` at Epoch 3** (`58.76%` vs. `54.88%`) before the larger model's capacity took over at Epoch 5.
+- **Pure edge-bias effect:** Over `Haar-Looped ViT`, adding 24 scalar gates improved Best Val Acc (`+0.54%`), Val Loss (`0.9342` vs. `0.9399`), and Test Loss (`0.9515` vs. `0.9617`), while Test Acc was tied (`65.70%` vs. `65.74%`) under simple `contrast` mode.
+- **RGB head specialization:** Starting identically at `0.5`, **Head 3** surged to **`+1.72`** at Loop 1 and decayed to **`+0.96`** at Loop 6 (edge-grouping), **Head 1** stayed positive (`+0.59 → +0.96 → +0.84`), and **Heads 0 & 2** went negative (`−0.33`, `−0.26`) in early/mid loops to bridge object/background boundaries.
+
+![CIFAR-10 Haar-Bias Alpha Trajectory](docs/cifar10_alpha_const05.jpg)
+
 ## Environment Setup
 
 Local Python environment selection is stored in `.env` (see [.env.example](.env.example)):
@@ -151,6 +165,14 @@ Training uses a strict **3-way Train / Val / Test split** (`val_fraction: 0.1` c
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_haar_bias.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_haar_bias_alpha05.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\mnist_cpu_haar_bias_alpha00.yaml
+```
+
+Compact CIFAR-10 on CPU (`8×8 = 64` iso-token, `embed_dim=64`, `dropout=0.1`):
+
+```powershell
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar10_cpu_baseline.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar10_cpu_haar_looped.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar10_cpu_haar_bias.yaml
 ```
 
 For quick sanity checks, pass `--epochs` or `--device`:
