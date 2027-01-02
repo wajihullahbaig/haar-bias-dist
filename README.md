@@ -179,6 +179,7 @@ Local Python environment selection is stored in `.env` (see [.env.example](.env.
 ```dotenv
 CONDA_ENV_PATH=C:\Users\Precision\anaconda3\envs\audio_signal_processing
 PYTHON_EXE=C:\Users\Precision\anaconda3\envs\audio_signal_processing\python.exe
+DATA_DIR=C:\Users\Precision\Onus\Data
 ```
 
 Use the PowerShell helper [scripts/run_with_env.ps1](scripts/run_with_env.ps1) so commands automatically load `.env` and set `PYTHONPATH=src`:

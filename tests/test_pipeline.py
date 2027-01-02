@@ -8,7 +8,7 @@ import pytest
 import torch
 from torch.utils.data import TensorDataset
 
-from haar_bias_dit.config import load_config, resolve_device
+from haar_bias_dit.config import _expand_env_str, load_config, resolve_device
 from haar_bias_dit.data import _split_train_val
 from haar_bias_dit.edge_bias import EdgeBiasBuilder
 from haar_bias_dit.logging_utils import CsvLogger
@@ -56,6 +56,15 @@ def test_load_yaml_configs(filename: str) -> None:
 
 def test_resolve_device_cpu() -> None:
     assert resolve_device("cpu") == torch.device("cpu")
+
+
+def test_expand_env_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATA_DIR", r"C:\Shared\Data")
+    assert _expand_env_str("${DATA_DIR:-data}") == r"C:\Shared\Data"
+    monkeypatch.delenv("DATA_DIR", raising=False)
+    assert _expand_env_str("${DATA_DIR:-data}") == "data"
+    with pytest.raises(ValueError, match="DATA_DIR"):
+        _expand_env_str("${DATA_DIR}")
 
 
 def test_csv_logger_and_jpeg_plots(tmp_path: Path) -> None:

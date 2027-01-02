@@ -1,13 +1,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
+import re
 
+from dotenv import load_dotenv
 import torch
 import yaml
 
 VALID_VARIANTS = {"baseline", "haar_looped", "haar_bias"}
 VALID_ALPHA_INITS = {"decay", "const"}
+_ENV_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+
+
+def _expand_env_str(value: str) -> str:
+    def _replace(match: re.Match[str]) -> str:
+        var, default = match.group(1), match.group(2)
+        env_val = os.getenv(var)
+        if env_val:
+            return env_val
+        if default is not None:
+            return default
+        raise ValueError(f"Environment variable '{var}' is not set and has no default")
+
+    return _ENV_PATTERN.sub(_replace, value)
 
 
 @dataclass
@@ -86,6 +103,7 @@ class RunConfig:
 
 
 def load_config(path: str | Path) -> RunConfig:
+    load_dotenv()
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise ValueError(f"Config file '{path}' must contain a YAML mapping")
@@ -93,6 +111,7 @@ def load_config(path: str | Path) -> RunConfig:
         if section not in raw or not isinstance(raw[section], dict):
             raise ValueError(f"Config file '{path}' is missing required section '{section}'")
     data_cfg = DataConfig(**raw["data"])
+    data_cfg.data_dir = _expand_env_str(data_cfg.data_dir)
     if not (0.0 < data_cfg.val_fraction < 1.0):
         raise ValueError(f"data.val_fraction must be in (0, 1), got {data_cfg.val_fraction}")
     model_raw = dict(raw["model"])

@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import csv
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 import matplotlib
 
@@ -231,10 +234,12 @@ def _draw_footer(fig: Figure) -> None:
 
 
 def main() -> None:
+    load_dotenv()
     repo_root = Path(__file__).resolve().parent.parent
+    data_dir = Path(os.getenv("DATA_DIR", str(repo_root / "data")))
     fig = plt.figure(figsize=(14.0, 11.6), facecolor=BG)
     _draw_header(fig)
-    _draw_haar_strip(fig, _load_digit7(repo_root / "data"))
+    _draw_haar_strip(fig, _load_digit7(data_dir))
     _draw_innovation_band(fig, _load_alpha_means(repo_root / "outputs"))
     _draw_metrics_band(fig, _load_summary_rows(repo_root / "outputs"))
     _draw_footer(fig)

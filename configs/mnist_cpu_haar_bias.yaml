@@ -6,7 +6,7 @@ experiment:
 
 data:
   dataset: mnist
-  data_dir: data
+  data_dir: ${DATA_DIR:-data}
   image_size: 28
   in_channels: 1
   num_classes: 10
