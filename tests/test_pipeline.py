@@ -36,6 +36,10 @@ CONFIG_DIR = Path(__file__).resolve().parent.parent / "configs"
         "cifar10_cpu_baseline.yaml",
         "cifar10_cpu_haar_looped.yaml",
         "cifar10_cpu_haar_bias.yaml",
+        "cifar100_cpu_baseline.yaml",
+        "cifar100_cpu_haar_looped.yaml",
+        "cifar100_cpu_haar_bias.yaml",
+        "cifar100_cpu_haar_bias_barrier.yaml",
         "cifar100_gpu_haar_bias.yaml",
     ],
 )

@@ -140,6 +140,23 @@ Mean learned $\alpha_\ell$ across the 4 heads at **Epoch 10**:
 
 ![CIFAR-10 Haar-Bias Alpha Trajectory](docs/cifar10_alpha_const05.jpg)
 
+### CIFAR-100 (CPU, 10 Epochs, 3-Way Split, `8×8 = 64` Iso-Token, `embed_dim=64`)
+
+| Experiment | Variant | Bias Mode | Params | Best Val Acc | Val Loss | **Test Acc** | **Test Loss** | Train Time | Infer (CPU) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Baseline ViT** | `baseline` | — | `313,764` (`1.00×`) | `41.20%` | `2.2631` | **`40.59%`** | `2.2634` | `20m 37s` | `33.1 ms/batch` |
+| **Haar-Looped ViT** | `haar_looped` | $\alpha \equiv 0$ | `65,767` (**`4.77×` fewer**) | `36.06%` | `2.4425` | **`35.76%`** | `2.4769` | `21m 19s` | `41.7 ms/batch` |
+| **Haar-Bias ViT** | `haar_bias` | `contrast` (`const=0.5`, `+24` floats) | `65,791` (**`4.77×` fewer**) | **`36.54%`** | **`2.4365`** | **`36.02%`** | **`2.4722`** | `25m 33s` | `70.0 ms/batch` |
+| **Haar-Bias ViT** | `haar_bias` | `barrier + norm` (`const=0.5`, `+24` floats) | `65,791` (**`4.77×` fewer**) | `36.46%` | `2.4550` | **`35.90%`** | `2.4832` | `23m 57s` | `47.2 ms/batch` |
+
+- **Both edge-bias modes beat `Haar-Looped` ($\alpha \equiv 0$):** `contrast` gained **`+0.48%` Val / `+0.26%` Test Acc** and achieved the lowest 65K Test Loss (`2.4722`); `barrier + norm` gained **`+0.40%` Val / `+0.14%` Test Acc** and hit the fastest Epoch-1 Val Acc (`16.20%` vs. `Baseline` `14.30%`).
+- **Textbook monotonic `early > late` ramp from uniform `const = 0.5`:** On `contrast`, mean learned $\alpha_\ell$ separated cleanly across all 6 loops in exact order: `Loop 1 (+0.465) > Loop 2 (+0.404) > Loop 3 (+0.334) > Loop 4 (+0.147) > Loop 5 (−0.089) > Loop 6 (−0.308)` (Head 3 reached **`+2.011`** at Loop 1); `barrier + norm` independently learned the same positive-to-negative schedule (`+0.353 / +0.418 → −0.326`).
+- **Capacity vs. efficiency:** On 100 fine-grained classes, the `4.77×` larger `Baseline ViT` (`313.8K` vs. `65.8K`) opens a `+4.6%` Test gap by Epoch 10 — confirming that weight-tying trades peak capacity for parameter efficiency, while `+24` edge-bias floats consistently lift the parameter-matched looped core.
+
+| `contrast` (`const = 0.5`) | `barrier + normalize` (`const = 0.5`) |
+| :---: | :---: |
+| ![CIFAR-100 Alpha Contrast](docs/cifar100_alpha_contrast.jpg) | ![CIFAR-100 Alpha Barrier](docs/cifar100_alpha_barrier.jpg) |
+
 ## Environment Setup
 
 Local Python environment selection is stored in `.env` (see [.env.example](.env.example)):
@@ -173,6 +190,15 @@ Compact CIFAR-10 on CPU (`8×8 = 64` iso-token, `embed_dim=64`, `dropout=0.1`):
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar10_cpu_baseline.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar10_cpu_haar_looped.yaml
 .\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar10_cpu_haar_bias.yaml
+```
+
+Compact CIFAR-100 on CPU (`8×8 = 64` iso-token, `embed_dim=64`, `dropout=0.1`):
+
+```powershell
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar100_cpu_baseline.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar100_cpu_haar_looped.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar100_cpu_haar_bias.yaml
+.\scripts\run_with_env.ps1 scripts\run_experiment.py --config configs\cifar100_cpu_haar_bias_barrier.yaml
 ```
 
 For quick sanity checks, pass `--epochs` or `--device`:
